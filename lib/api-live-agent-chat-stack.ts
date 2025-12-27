@@ -32,7 +32,17 @@ export class ApiLiveAgentChatStack extends cdk.Stack {
       ],
     });
 
-    const chatResource = this.api.root.addResource('chat');
+const corsOptions: apigateway.CorsOptions = {
+  allowOrigins: apigateway.Cors.ALL_ORIGINS,
+  allowMethods: apigateway.Cors.ALL_METHODS,
+  allowHeaders: ['Content-Type', 'X-Amz-Date', 'Authorization', 'X-Api-Key'],
+  allowCredentials: true
+};
+
+    const chatResource = this.api.root.addResource('chat', {
+      defaultCorsPreflightOptions: corsOptions,
+    });
+    
     chatResource.addMethod('POST', chatIntegration, {
       methodResponses: [{
         statusCode: '200',
