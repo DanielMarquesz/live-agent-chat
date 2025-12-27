@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { LiveAgentChatStack } from '../lib/live-agent-chat-stack';
+import { LambdaStack } from '../lib/lambda-stack';
+import { MainStack } from '../lib/main-stack';
 
 const app = new cdk.App();
-new LiveAgentChatStack(app, 'LiveAgentChatStack', {
+
+// Stack responsible for all Lambda functions
+const lambdaStack = new LambdaStack(app, 'LiveAgentLambdaStack', {
   /* If you don't specify 'env', this stack will be environment-agnostic.
    * Account/Region-dependent features and context lookups will not work,
    * but a single synthesized template can be deployed anywhere. */
@@ -17,4 +20,9 @@ new LiveAgentChatStack(app, 'LiveAgentChatStack', {
   // env: { account: '123456789012', region: 'us-east-1' },
 
   /* For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html */
+});
+
+// Orchestrator that wires Lambda stack into API Gateway stack
+new MainStack(app, {
+  lambdaStack,
 });
