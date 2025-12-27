@@ -18,7 +18,7 @@ export class LambdaStack extends cdk.Stack {
 
     // Configurações comuns para todas as funções Lambda
     const defaultProps: Partial<nodejs.NodejsFunctionProps> = {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 128,
       timeout: cdk.Duration.seconds(30),
       bundling: {
@@ -29,12 +29,13 @@ export class LambdaStack extends cdk.Stack {
 
     // Método helper para criar funções Lambda
     this.createLambda = (name: string, handlerPath: string, customProps?: Partial<nodejs.NodejsFunctionProps>) => {
-      const lambda = new nodejs.NodejsFunction(this, name, {
+      const lambdaCreated = new nodejs.NodejsFunction(this, name, {
         ...defaultProps,
         ...customProps,
-        functionName: `live-agent-${name}`,
         entry: path.join(__dirname, '..', 'src', 'lambdas', handlerPath),
         handler: 'handler',
+        functionName: name,
+        durableConfig: { executionTimeout: cdk.Duration.hours(1), retentionPeriod: cdk.Duration.days(30) },
         role: new iam.Role(this, `${name}-role`, {
           assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
           managedPolicies: [
@@ -43,14 +44,16 @@ export class LambdaStack extends cdk.Stack {
         })
       });
 
+      
+
       // Add explicit permission for API Gateway to invoke this Lambda
-      lambda.addPermission(`${name}-apigateway-permission`, {
+      lambdaCreated.addPermission(`${name}-apigateway-permission`, {
         principal: new iam.ServicePrincipal('apigateway.amazonaws.com'),
         action: 'lambda:InvokeFunction'
       });
 
-      this.functions[name] = lambda;
-      return lambda;
+      this.functions[name] = lambdaCreated;
+      return lambdaCreated;
     };
 
 

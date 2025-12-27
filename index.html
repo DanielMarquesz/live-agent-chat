@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Streaming - Live Agent Chat</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        #output {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 300px;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 20px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        .chunk {
+            border-bottom: 1px solid #eee;
+            padding: 5px 0;
+            margin: 5px 0;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <h1>Teste de Streaming - Live Agent Chat</h1>
+    
+    <div>
+        <button id="startBtn">Iniciar Streaming</button>
+        <button id="stopBtn" disabled>Parar</button>
+        <button id="clearBtn">Limpar</button>
+    </div>
+
+    <div>
+        <h3>Mensagem:</h3>
+        <input type="text" id="messageInput" value="Teste de mensagem" style="width: 300px; padding: 8px;">
+    </div>
+
+    <h3>Resposta em Tempo Real:</h3>
+    <div id="output"></div>
+
+    <script>
+        const API_URL = 'https://qx8q2qfag7.execute-api.us-east-1.amazonaws.com/prod/chat';
+        let controller = null;
+
+        document.getElementById('startBtn').addEventListener('click', startStreaming);
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            // Implemente a lógica para parar o streaming se necessário
+            addMessage('Streaming cancelado pelo usuário', 'system');
+        });
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('output').innerHTML = '';
+        });
+
+        function addMessage(text, type = 'info') {
+            const output = document.getElementById('output');
+            const message = document.createElement('div');
+            message.className = `chunk ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            message.innerHTML = `
+                <span class="timestamp">[${timestamp}]</span>
+                <span class="content">${text.replace(/\n/g, '<br>')}</span>
+            `;
+            
+            output.appendChild(message);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        function setLoading(loading) {
+            document.getElementById('startBtn').disabled = loading;
+            document.getElementById('stopBtn').disabled = !loading;
+        }
+
+        function addMessage(text, type = 'info') {
+          const output = document.getElementById('output');
+          const message = document.createElement('div');
+          message.className = `chunk ${type}`;
+          
+          const timestamp = new Date().toLocaleTimeString();
+          message.innerHTML = `
+            <span class="timestamp">[${timestamp}]</span>
+            <span class="content">${text.replace(/\n/g, '<br>')}</span>
+          `;
+          
+          output.appendChild(message);
+          output.scrollTop = output.scrollHeight;
+        }
+
+async function startStreaming() {
+  const message = document.getElementById('messageInput').value.trim();
+  if (!message) {
+    alert('Por favor, digite uma mensagem');
+    return;
+  }
+
+  const output = document.getElementById('output');
+  output.innerHTML = ''; // Limpa o conteúdo anterior
+
+  try {
+    const response = await fetch('https://qx8q2qfag7.execute-api.us-east-1.amazonaws.com/prod/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Erro HTTP: ${response.status}`);
+    }
+
+    if (!response.body) {
+      throw new Error('O corpo da resposta não é um stream');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    
+    // Função para processar o stream
+    const processStream = async () => {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) {
+            addMessage('Conexão finalizada pelo servidor.', 'system');
+            break;
+          }
+
+          const chunk = decoder.decode(value, { stream: true });
+          addMessage(chunk, 'data');
+        }
+      } catch (error) {
+        console.error('Erro ao ler o stream:', error);
+        addMessage(`Erro: ${error.message}`, 'error');
+      }
+    };
+
+    await processStream();
+
+  } catch (error) {
+    console.error('Erro na requisição:', error);
+    addMessage(`Erro: ${error.message}`, 'error');
+  }
+}
+
+        function stopStreaming() {
+            if (controller) {
+                controller.abort();
+                controller = null;
+            }
+        }
+
+        // Adiciona mensagem inicial
+        window.addEventListener('load', () => {
+            addMessage('Clique em "Iniciar Streaming" para começar o teste.', 'system');
+        });
+    </script>
+</body>
+</html>
