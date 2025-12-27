@@ -20,11 +20,27 @@ export class ApiLiveAgentChatStack extends cdk.Stack {
 
     const chatLambda = lambda.Function.fromFunctionArn(this, 'ChatLambda', props.chatLambdaArn);
     const chatIntegration = new apigateway.LambdaIntegration(chatLambda, {
-      responseTransferMode: apigateway.ResponseTransferMode.STREAM
+      responseTransferMode: apigateway.ResponseTransferMode.STREAM,
+      proxy: true,
+      integrationResponses: [
+        {
+          statusCode: '200',
+          responseTemplates: {
+            'application/json': '$input.body'
+          }
+        },
+      ],
     });
 
     const chatResource = this.api.root.addResource('chat');
-    chatResource.addMethod('POST', chatIntegration);
+    chatResource.addMethod('POST', chatIntegration, {
+      methodResponses: [{
+        statusCode: '200',
+        responseModels: {
+          'application/json': apigateway.Model.EMPTY_MODEL
+        }
+      }]
+    });
 
     // The code that defines your stack goes here
 

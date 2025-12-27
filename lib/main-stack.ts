@@ -10,7 +10,9 @@ export interface ApiGatewayStackProps extends cdk.StackProps {
 export class MainStack {
   constructor(app: cdk.App, props: ApiGatewayStackProps) {
 
-    const chatLambda = props.lambdaStack.createLambda('chat', 'index.handler.js')
+    const chatLambda = props.lambdaStack.createLambda('chat', 'index.handler.js', {
+      handler: 'handler',
+    })
 
     // Create API Gateway Stack
     new ApiLiveAgentChatStack(app, 'ApiLiveAgentChatStack', {
